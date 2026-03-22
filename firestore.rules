@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) ||
+        request.auth.token.email in ['hassaan7818@vertexads.com', 'vertexads.in@gmail.com']
+      );
+    }
+
+    // Portfolio Items - Publicly readable
+    match /portfolioItems/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Services - Publicly readable
+    match /services/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Pricing Plans - Publicly readable
+    match /pricingPlans/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Testimonials - Publicly readable and creatable
+    match /testimonials/{document=**} {
+      allow read, create: if true;
+      allow write: if isAdmin();
+    }
+
+    // Settings - Publicly readable
+    match /settings/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Inquiries - Anyone can create, only admin can list/read
+    match /inquiries/{inquiryId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+    
+    match /inquiries {
+      allow list: if isAdmin();
+    }
+
+    // Admin Roles - Strictly Admin only
+    match /roles_admin/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isAdmin();
+    }
+    
+    // Global fallback
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
